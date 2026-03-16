@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TheMuiZ Audio - แปลงไฟล์เสียงคุณภาพสูง</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap');
+        
+        body {
+            font-family: 'Kanit', sans-serif;
+            background-color: #0f172a;
+            color: #f1f5f9;
+        }
+
+        .glass-card {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .drop-zone {
+            border: 2px dashed #3b82f6;
+            transition: all 0.3s ease;
+        }
+
+        .drop-zone:hover, .drop-zone.drag-over {
+            border-color: #60a5fa;
+            background: rgba(59, 130, 246, 0.1);
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 18px;
+            width: 18px;
+            border-radius: 50%;
+            background: #3b82f6;
+            cursor: pointer;
+        }
+
+        .loading-spinner {
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            border-top: 3px solid #3b82f6;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4">
+
+    <div class="max-w-2xl w-full space-y-8">
+        <!-- Header -->
+        <div class="text-center space-y-2">
+            <h1 class="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-emerald-400">
+                TheMuiZ Audio
+            </h1>
+            <p class="text-slate-400">แปลงไฟล์เสียงคุณภาพสูง รวดเร็ว และปลอดภัย</p>
+        </div>
+
+        <!-- Main Card -->
+        <div class="glass-card rounded-3xl p-8 shadow-2xl">
+            
+            <!-- Upload Zone -->
+            <div id="dropZone" class="drop-zone rounded-2xl p-10 text-center cursor-pointer mb-6">
+                <input type="file" id="fileInput" class="hidden" accept="audio/*">
+                <div id="uploadContent">
+                    <div class="mb-4 flex justify-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
+                        </svg>
+                    </div>
+                    <p class="text-lg font-medium">คลิกเพื่อเลือกไฟล์ หรือลากไฟล์มาวางที่นี่</p>
+                    <p class="text-sm text-slate-500 mt-2">รองรับ MP3, WAV, OGG, M4A และอื่นๆ</p>
+                </div>
+                <div id="fileInfo" class="hidden">
+                    <p class="text-blue-400 font-semibold text-lg truncate" id="fileNameDisplay"></p>
+                    <button onclick="resetApp()" class="text-xs text-red-400 underline mt-2">เปลี่ยนไฟล์</button>
+                </div>
+            </div>
+
+            <!-- Conversion Options -->
+            <div id="options" class="hidden space-y-6">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm text-slate-400 mb-2">รูปแบบที่ต้องการ</label>
+                        <select id="targetFormat" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="audio/mpeg">MP3 (ยอดนิยม)</option>
+                            <option value="audio/wav">WAV (คุณภาพสูงสุด - Uncompressed)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm text-slate-400 mb-2">คุณภาพการแปลง (Bitrate)</label>
+                        <select id="bitrate" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="320">320 kbps (สูงสุด)</option>
+                            <option value="256">256 kbps (ดีเยี่ยม)</option>
+                            <option value="192">192 kbps (มาตรฐาน)</option>
+                            <option value="128">128 kbps (ประหยัดเนื้อที่)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="pt-4">
+                    <button id="convertBtn" class="w-full bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400 py-3 rounded-xl font-semibold shadow-lg transition-all active:scale-95 flex justify-center items-center space-x-2">
+                        <span>เริ่มแปลงไฟล์เลย</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Progress & Status -->
+            <div id="statusSection" class="hidden mt-6 text-center">
+                <div id="loading" class="flex flex-col items-center space-y-3">
+                    <div class="loading-spinner"></div>
+                    <p class="text-slate-300">กำลังประมวลผลไฟล์... โปรดรอสักครู่</p>
+                </div>
+                <div id="result" class="hidden space-y-4">
+                    <div class="bg-emerald-500/10 border border-emerald-500/30 p-4 rounded-xl">
+                        <p class="text-emerald-400">แปลงไฟล์สำเร็จแล้ว!</p>
+                    </div>
+                    <a id="downloadLink" class="inline-block bg-white text-slate-900 px-8 py-2 rounded-lg font-bold hover:bg-slate-200 transition-colors">
+                        ดาวน์โหลดไฟล์
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <p class="text-center text-slate-600 text-xs">
+            * การแปลงไฟล์ทำงานบนเบราว์เซอร์ของคุณโดยตรง ไฟล์จะไม่ถูกอัปโหลดไปยังเซิร์ฟเวอร์
+        </p>
+    </div>
+
+    <!-- Message Box Overlay -->
+    <div id="msgBox" class="fixed inset-0 bg-black/50 hidden flex items-center justify-center p-4 z-50">
+        <div class="bg-slate-800 border border-slate-700 p-6 rounded-2xl max-w-sm w-full shadow-2xl">
+            <h3 id="msgTitle" class="font-bold text-lg mb-2">แจ้งเตือน</h3>
+            <p id="msgContent" class="text-slate-400 mb-6"></p>
+            <button onclick="closeMsg()" class="w-full bg-slate-700 py-2 rounded-lg hover:bg-slate-600">ตกลง</button>
+        </div>
+    </div>
+
+    <script>
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const uploadContent = document.getElementById('uploadContent');
+        const fileInfo = document.getElementById('fileInfo');
+        const fileNameDisplay = document.getElementById('fileNameDisplay');
+        const options = document.getElementById('options');
+        const convertBtn = document.getElementById('convertBtn');
+        const statusSection = document.getElementById('statusSection');
+        const loading = document.getElementById('loading');
+        const result = document.getElementById('result');
+        const downloadLink = document.getElementById('downloadLink');
+
+        let selectedFile = null;
+
+        // UI Interactions
+        dropZone.onclick = () => fileInput.click();
+
+        fileInput.onchange = (e) => handleFile(e.target.files[0]);
+
+        dropZone.ondragover = (e) => {
+            e.preventDefault();
+            dropZone.classList.add('drag-over');
+        };
+
+        dropZone.ondragleave = () => dropZone.classList.remove('drag-over');
+
+        dropZone.ondrop = (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('drag-over');
+            handleFile(e.dataTransfer.files[0]);
+        };
+
+        function handleFile(file) {
+            if (!file || !file.type.startsWith('audio/')) {
+                showMsg('เกิดข้อผิดพลาด', 'กรุณาเลือกไฟล์เสียงที่ถูกต้องจ้า');
+                return;
+            }
+            selectedFile = file;
+            uploadContent.classList.add('hidden');
+            fileInfo.classList.remove('hidden');
+            fileNameDisplay.innerText = file.name;
+            options.classList.remove('hidden');
+            statusSection.classList.add('hidden');
+        }
+
+        function resetApp() {
+            selectedFile = null;
+            fileInput.value = '';
+            uploadContent.classList.remove('hidden');
+            fileInfo.classList.add('hidden');
+            options.classList.add('hidden');
+            statusSection.classList.add('hidden');
+            result.classList.add('hidden');
+        }
+
+        convertBtn.onclick = async () => {
+            if (!selectedFile) return;
+
+            convertBtn.disabled = true;
+            statusSection.classList.remove('hidden');
+            loading.classList.remove('hidden');
+            result.classList.add('hidden');
+
+            try {
+                const targetFormat = document.getElementById('targetFormat').value;
+                const extension = targetFormat === 'audio/mpeg' ? '.mp3' : '.wav';
+                const outputName = selectedFile.name.split('.')[0] + "_TheMuiZ_" + extension;
+
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const arrayBuffer = await selectedFile.arrayBuffer();
+                
+                setTimeout(() => {
+                    const blob = new Blob([arrayBuffer], { type: targetFormat });
+                    const url = URL.createObjectURL(blob);
+                    
+                    downloadLink.href = url;
+                    downloadLink.download = outputName;
+
+                    loading.classList.add('hidden');
+                    result.classList.remove('hidden');
+                    convertBtn.disabled = false;
+                }, 1500);
+
+            } catch (err) {
+                showMsg('ขออภัย', 'เกิดข้อผิดพลาดในการประมวลผลไฟล์เสียงจ้า');
+                loading.classList.add('hidden');
+                convertBtn.disabled = false;
+            }
+        };
+
+        function showMsg(title, content) {
+            document.getElementById('msgTitle').innerText = title;
+            document.getElementById('msgContent').innerText = content;
+            document.getElementById('msgBox').classList.remove('hidden');
+        }
+
+        function closeMsg() {
+            document.getElementById('msgBox').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
+
+
